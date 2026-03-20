@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notion CRM Prototype - Full Demo</title>
+    <style>
+        :root {
+            --bg-color: #191919;
+            --text-color: rgba(255, 255, 255, 0.81);
+            --sidebar-bg: #202020;
+            --border-color: rgba(255, 255, 255, 0.09);
+            --hover-bg: rgba(255, 255, 255, 0.055);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-color); display: flex; height: 100vh; overflow: hidden; font-size: 14px; }
+
+        /* Sidebar */
+        .sidebar { width: 250px; min-width: 250px; background-color: var(--sidebar-bg); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; padding-top: 10px; overflow-y: auto; }
+        .sidebar-logo { padding: 10px 14px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+        .sidebar-logo-icon { width: 22px; height: 22px; background: linear-gradient(135deg, #e8a838, #f06292); color: white; border-radius: 4px; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: 700; }
+        .sidebar-section { margin-top: 18px; padding: 0 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: rgba(255,255,255,0.35); font-weight: 600; margin-bottom: 4px; }
+        .sidebar-item { padding: 6px 14px; margin: 1px 8px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 8px; user-select: none; color: rgba(255,255,255,0.55); font-size: 14px; transition: all 0.15s; }
+        .sidebar-item:hover { background-color: var(--hover-bg); color: rgba(255,255,255,0.81); }
+        .sidebar-item.active { background-color: var(--hover-bg); color: rgba(255,255,255,0.9); font-weight: 500; }
+        .sidebar-item .icon { width: 20px; text-align: center; font-size: 16px; }
+        .sidebar-sub { padding-left: 36px; font-size: 13px; color: rgba(255,255,255,0.4); }
+
+        /* Main Content */
+        .main-content { flex: 1; display: none; flex-direction: column; overflow-y: auto; }
+        .main-content.active { display: flex; }
+        .topbar { height: 45px; display: flex; align-items: center; padding: 0 20px; position: sticky; top: 0; background-color: var(--bg-color); z-index: 10; border-bottom: 1px solid var(--border-color); }
+        .breadcrumb { font-size: 13px; color: rgba(255,255,255,0.5); }
+        .breadcrumb span { cursor: pointer; }
+        .breadcrumb span:hover { color: rgba(255,255,255,0.8); }
+
+        .page-body { max-width: 1400px; margin: 0 auto; width: 100%; padding: 30px 60px 60px 60px; }
+        .page-body.wide { max-width: 100%; }
+        .page-icon { font-size: 60px; margin-bottom: 12px; display: block; }
+        .page-title { font-size: 36px; font-weight: 700; margin-bottom: 8px; color: rgba(255,255,255,0.9); }
+        .page-desc { font-size: 15px; color: rgba(255,255,255,0.45); margin-bottom: 24px; line-height: 1.5; }
+
+        /* Callout */
+        .callout { background-color: rgba(255,255,255,0.04); border-radius: 4px; padding: 14px 14px 14px 42px; position: relative; margin-bottom: 20px; border: 1px solid var(--border-color); }
+        .callout-icon { position: absolute; left: 14px; top: 12px; font-size: 18px; }
+
+        /* Inline DB Title */
+        .db-inline-title { display: flex; align-items: center; gap: 8px; margin-top: 30px; margin-bottom: 6px; }
+        .db-inline-title .db-icon { font-size: 16px; }
+        .db-inline-title .db-name { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.7); }
+        .db-inline-title .db-badge { font-size: 11px; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.4); padding: 2px 6px; border-radius: 3px; }
+
+        /* Linked View Label */
+        .linked-view-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(255,255,255,0.35); margin-bottom: 8px; padding: 3px 8px; background: rgba(255,255,255,0.04); border-radius: 4px; border: 1px dashed rgba(255,255,255,0.12); }
+        .linked-view-label .arrow { color: #8bb2eb; }
+
+        /* Tabs */
+        .tabs { display: flex; border-bottom: 1px solid var(--border-color); margin-bottom: 16px; gap: 0; }
+        .tab { padding: 7px 14px; cursor: pointer; color: rgba(255,255,255,0.45); border-bottom: 2px solid transparent; font-size: 13px; white-space: nowrap; }
+        .tab:hover { color: rgba(255,255,255,0.75); }
+        .tab.active { color: rgba(255,255,255,0.9); border-bottom-color: white; }
+
+        /* Table */
+        .database-container { max-width: 100%; overflow-x: auto; margin-bottom: 8px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; border-top: 1px solid var(--border-color); }
+        th { font-weight: 500; color: rgba(255,255,255,0.45); padding: 6px 10px; border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); white-space: nowrap; font-size: 12px; }
+        th:last-child { border-right: none; }
+        td { padding: 6px 10px; border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); vertical-align: top; font-size: 13px; }
+        td:last-child { border-right: none; }
+        tr:hover { background-color: var(--hover-bg); }
+        .type-hint { font-size: 10px; color: rgba(255,255,255,0.3); display: block; }
+
+        /* Tags */
+        .tag { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 3px; font-size: 12px; line-height: 1.3; margin-right: 3px; margin-bottom: 2px; }
+        .tag.blue { background-color: rgba(43,89,143,0.5); color: #8bb2eb; }
+        .tag.green { background-color: rgba(35,92,55,0.5); color: #88c999; }
+        .tag.red { background-color: rgba(110,41,47,0.5); color: #e9898e; }
+        .tag.yellow { background-color: rgba(105,87,21,0.5); color: #dec162; }
+        .tag.purple { background-color: rgba(85,48,110,0.5); color: #c48be3; }
+        .tag.gray { background-color: rgba(90,90,90,0.5); color: #ccc; }
+        .tag.orange { background-color: rgba(140,80,20,0.5); color: #f0a050; }
+        .tag.pink { background-color: rgba(120,40,80,0.5); color: #e88ec0; }
+
+        .relation { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; color: rgba(255,255,255,0.7); }
+        .relation:hover { text-decoration: underline; color: #8bb2eb; }
+
+        /* View toggle */
+        .view-content { display: none; }
+        .view-content.active { display: block; }
+
+        /* Filter bar */
+        .filter-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; color: rgba(255,255,255,0.4); font-size: 12px; flex-wrap: wrap; }
+        .filter-tag { color: #8bb2eb; cursor: pointer; }
+
+        /* Board View */
+        .board { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 20px; }
+        .board-col { min-width: 260px; max-width: 280px; flex-shrink: 0; }
+        .board-col-header { padding: 8px 10px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+        .board-col-header .count { font-weight: 400; color: rgba(255,255,255,0.35); font-size: 12px; }
+        .board-card { background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); border-radius: 4px; padding: 10px 12px; margin-bottom: 6px; cursor: pointer; transition: background 0.15s; }
+        .board-card:hover { background: rgba(255,255,255,0.07); }
+        .board-card-title { font-weight: 500; margin-bottom: 6px; font-size: 13px; }
+        .board-card-meta { font-size: 12px; color: rgba(255,255,255,0.4); display: flex; flex-direction: column; gap: 4px; }
+
+        /* Section divider */
+        .section-divider { border: none; border-top: 1px solid var(--border-color); margin: 24px 0; }
+        .section-heading { font-size: 20px; font-weight: 600; margin-bottom: 12px; color: rgba(255,255,255,0.8); }
+        .section-sub { font-size: 13px; color: rgba(255,255,255,0.4); margin-bottom: 16px; }
+
+        .btn { background-color: #2383e2; color: #fff; border: none; padding: 5px 12px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; }
+        .btn:hover { background-color: #1b6ec2; }
+
+        /* Toggle / Disclosure */
+        .toggle-section { margin-bottom: 16px; }
+        .toggle-header { cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 6px 0; color: rgba(255,255,255,0.7); font-size: 14px; font-weight: 500; }
+        .toggle-header:hover { color: rgba(255,255,255,0.9); }
+        .toggle-arrow { transition: transform 0.2s; font-size: 10px; }
+        .toggle-arrow.open { transform: rotate(90deg); }
+        .toggle-body { display: none; padding-left: 18px; }
+        .toggle-body.open { display: block; }
+    </style>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sidebar-logo">
+            <div class="sidebar-logo-icon">C</div>
+            Trung Tâm CRM
+        </div>
+
+        <div class="sidebar-section">📦 Page Dữ Liệu Gốc</div>
+        <div class="sidebar-item" onclick="switchPage('master-data')"><span class="icon">🗄️</span> Master Data</div>
+
+        <div class="sidebar-section">🖥️ Dashboards (Linked Views)</div>
+        <div class="sidebar-item active" onclick="switchPage('dash-admin')"><span class="icon">👑</span> Admin Dashboard</div>
+        <div class="sidebar-item" onclick="switchPage('dash-cskh')"><span class="icon">👩‍💻</span> CSKH Workspace</div>
+        <div class="sidebar-item" onclick="switchPage('dash-accountant')"><span class="icon">💰</span> Kế Toán (Công Nợ)</div>
+    </div>
+
+    <!-- ============================== -->
+    <!-- PAGE: MASTER DATA              -->
+    <!-- ============================== -->
+    <div class="main-content" id="master-data">
+        <div class="topbar"><span class="breadcrumb">Trung Tâm CRM / <span>Master Data</span></span></div>
+        <div class="page-body wide">
+            <span class="page-icon">🗄️</span>
+            <h1 class="page-title">Master Data (Dữ liệu gốc)</h1>
+            <div class="page-desc">Đây là "Nhà Kho" chứa toàn bộ 5 bảng Database gốc. Các Dashboard bên ngoài sẽ dùng <strong>Linked View of Database</strong> để "kéo" dữ liệu từ đây ra hiển thị.<br>⚠️ Không thao tác hàng ngày ở đây. Chỉ Admin mới nên truy cập trang này.</div>
+
+            <div class="callout">
+                <span class="callout-icon">💡</span>
+                <strong>Cách đọc:</strong> Mỗi bảng dưới đây = 1 Database trên Notion. Cột tiêu đề ghi rõ <strong>Tên Property</strong> và <strong>Loại (Type)</strong> để bạn thiết lập chính xác.
+            </div>
+
+            <!-- DB 1: KHÓA HỌC -->
+            <div class="toggle-section">
+                <div class="toggle-header" onclick="toggleSection(this)">
+                    <span class="toggle-arrow open">▶</span>
+                    📚 Bảng 1: KHÓA HỌC (Products) — <span style="font-weight:400; color:rgba(255,255,255,0.4)">3 cột</span>
+                </div>
+                <div class="toggle-body open">
+                    <div class="database-container">
+                        <table>
+                            <thead><tr>
+                                <th>Tên Khóa Học <span class="type-hint">Title (Aa)</span></th>
+                                <th>Nhóm <span class="type-hint">Select</span></th>
+                                <th>Giá Niêm Yết <span class="type-hint">Number</span></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr><td>Tư Duy</td><td><span class="tag purple">Kỹ năng mềm</span></td><td>2,000,000</td></tr>
+                                <tr><td>Tiếng Anh Giao Tiếp</td><td><span class="tag blue">Ngôn ngữ</span></td><td>1,500,000</td></tr>
+                                <tr><td>Lãnh Đạo Bản Thân</td><td><span class="tag orange">Phát triển</span></td><td>2,500,000</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DB 2: ĐỢT TUYỂN SINH -->
+            <div class="toggle-section">
+                <div class="toggle-header" onclick="toggleSection(this)">
+                    <span class="toggle-arrow open">▶</span>
+                    🗓️ Bảng 2: ĐỢT TUYỂN SINH (Batches) — <span style="font-weight:400; color:rgba(255,255,255,0.4)">4 cột</span>
+                </div>
+                <div class="toggle-body open">
+                    <div class="database-container">
+                        <table>
+                            <thead><tr>
+                                <th>Tên Đợt / Lớp <span class="type-hint">Title (Aa)</span></th>
+                                <th>Khóa Học <span class="type-hint">⚡ Relation → KHÓA HỌC</span></th>
+                                <th>Tình Trạng <span class="type-hint">Status</span></th>
+                                <th>Ngày Khai Giảng <span class="type-hint">Date</span></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr><td>Tư Duy K11</td><td><span class="relation">↗ Tư Duy</span></td><td><span class="tag green">Đang diễn ra</span></td><td>10/01/2026</td></tr>
+                                <tr><td>Tiếng Anh Giao Tiếp K2</td><td><span class="relation">↗ Tiếng Anh Giao Tiếp</span></td><td><span class="tag gray">Đã kết thúc</span></td><td>15/09/2025</td></tr>
+                                <tr><td>Tư Duy K12</td><td><span class="relation">↗ Tư Duy</span></td><td><span class="tag blue">Sắp mở</span></td><td>01/04/2026</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DB 3: HỌC VIÊN -->
+            <div class="toggle-section">
+                <div class="toggle-header" onclick="toggleSection(this)">
+                    <span class="toggle-arrow open">▶</span>
+                    🫀 Bảng 3: HỌC VIÊN (Contacts) — <span style="font-weight:400; color:rgba(255,255,255,0.4)">7 cột</span>
+                </div>
+                <div class="toggle-body open">
+                    <div class="database-container">
+                        <table>
+                            <thead><tr>
+                                <th>Họ và Tên <span class="type-hint">Title (Aa)</span></th>
+                                <th>SĐT <span class="type-hint">Phone</span></th>
+                                <th>Email <span class="type-hint">Email</span></th>
+                                <th>Nguồn <span class="type-hint">Select</span></th>
+                                <th>Trạng Thái Phễu <span class="type-hint">Status</span></th>
+                                <th>Mục Tiêu Kì Vọng <span class="type-hint">Text</span></th>
+                                <th>Đánh Giá <span class="type-hint">Text</span></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr>
+                                    <td>Nguyễn Văn A</td><td>0901 234 567</td><td>nva@email.com</td>
+                                    <td><span class="tag blue">Zalo</span></td>
+                                    <td><span class="tag green">Đang học</span></td>
+                                    <td>Mẹ bỉm, muốn dạy con tốt hơn</td>
+                                    <td>Tiếp thu nhanh, rất tích cực</td>
+                                </tr>
+                                <tr>
+                                    <td>Trần Thị B</td><td>0988 777 666</td><td>ttb@email.com</td>
+                                    <td><span class="tag pink">Form FB</span></td>
+                                    <td><span class="tag yellow">Tiềm năng</span></td>
+                                    <td>Giao tiếp tiếng Anh du lịch</td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td>Lê Văn C</td><td>0977 666 555</td><td>lvc@email.com</td>
+                                    <td><span class="tag orange">Giới thiệu</span></td>
+                                    <td><span class="tag green">Đang học</span></td>
+                                    <td>Thăng tiến công việc</td>
+                                    <td>Hơi trầm tính</td>
+                                </tr>
+                                <tr>
+                                    <td>Hoàng Minh D</td><td>0966 555 444</td><td>hmd@email.com</td>
+                                    <td><span class="tag blue">Zalo OA</span></td>
+                                    <td><span class="tag purple">Bảo lưu</span></td>
+                                    <td>Bận công việc, tạm nghỉ</td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DB 4: ĐĂNG KÝ HỌC -->
+            <div class="toggle-section">
+                <div class="toggle-header" onclick="toggleSection(this)">
+                    <span class="toggle-arrow open">▶</span>
+                    🔗 Bảng 4: ĐĂNG KÝ HỌC (Enrollments) — <span style="font-weight:400; color:rgba(255,255,255,0.4)">11 cột ⭐ Quan trọng nhất</span>
+                </div>
+                <div class="toggle-body open">
+                    <div class="database-container">
+                        <table>
+                            <thead><tr>
+                                <th>Mã Đăng Ký <span class="type-hint">Title (Aa)</span></th>
+                                <th>Học Viên <span class="type-hint">⚡ Relation → HỌC VIÊN</span></th>
+                                <th>Lớp Học <span class="type-hint">⚡ Relation → ĐỢT TUYỂN SINH</span></th>
+                                <th>Người Phụ Trách <span class="type-hint">Person</span></th>
+                                <th>Trạng Thái Học <span class="type-hint">Status</span></th>
+                                <th>Tình Trạng Phí <span class="type-hint">Status</span></th>
+                                <th>Ngày Kích Hoạt <span class="type-hint">Date</span></th>
+                                <th>Số ngày gốc <span class="type-hint">Number</span></th>
+                                <th>Gia hạn (ngày) <span class="type-hint">Number</span></th>
+                                <th>Ngày Kết Thúc <span class="type-hint">⚙️ Formula</span></th>
+                                <th>Cảnh Báo Hạn <span class="type-hint">⚙️ Formula</span></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr>
+                                    <td>NVA - Tư Duy K11</td>
+                                    <td><span class="relation">↗ Nguyễn Văn A</span></td>
+                                    <td><span class="relation">↗ Tư Duy K11</span></td>
+                                    <td><span class="tag gray">@CSKH 1</span></td>
+                                    <td><span class="tag blue">Đang Học</span></td>
+                                    <td><span class="tag green">Hoàn thành</span></td>
+                                    <td>10/01/2026</td><td>90</td><td>15</td>
+                                    <td>25/04/2026</td>
+                                    <td><span class="tag green">🟢 Còn 39 ngày</span></td>
+                                </tr>
+                                <tr>
+                                    <td>NVA - TA K2</td>
+                                    <td><span class="relation">↗ Nguyễn Văn A</span></td>
+                                    <td><span class="relation">↗ Tiếng Anh K2</span></td>
+                                    <td><span class="tag gray">@CSKH 1</span></td>
+                                    <td><span class="tag red">Đã Khóa</span></td>
+                                    <td><span class="tag green">Hoàn thành</span></td>
+                                    <td>15/09/2025</td><td>180</td><td>0</td>
+                                    <td>14/03/2026</td>
+                                    <td><span class="tag red">⚫ Khóa Thẻ</span></td>
+                                </tr>
+                                <tr>
+                                    <td>LVC - Tư Duy K12</td>
+                                    <td><span class="relation">↗ Lê Văn C</span></td>
+                                    <td><span class="relation">↗ Tư Duy K12</span></td>
+                                    <td><span class="tag gray">@Chị Thảo</span></td>
+                                    <td><span class="tag blue">Đang Học</span></td>
+                                    <td><span class="tag yellow">Trả góp</span></td>
+                                    <td>16/03/2026</td><td>90</td><td>0</td>
+                                    <td>14/06/2026</td>
+                                    <td><span class="tag green">🟢 Còn 89 ngày</span></td>
+                                </tr>
+                                <tr>
+                                    <td>HMD - Tư Duy K10</td>
+                                    <td><span class="relation">↗ Hoàng Minh D</span></td>
+                                    <td><span class="relation">↗ Tư Duy K10</span></td>
+                                    <td><span class="tag gray">@CSKH 2</span></td>
+                                    <td><span class="tag purple">Bảo Lưu</span></td>
+                                    <td><span class="tag green">Hoàn thành</span></td>
+                                    <td>01/10/2025</td><td>90</td><td>0</td>
+                                    <td>30/12/2025</td>
+                                    <td><span class="tag purple">⏸ Đóng Băng</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DB 5: NHẬT KÝ CHĂM SÓC -->
+            <div class="toggle-section">
+                <div class="toggle-header" onclick="toggleSection(this)">
+                    <span class="toggle-arrow open">▶</span>
+                    ⏰ Bảng 5: NHẬT KÝ CHĂM SÓC (Tasks) — <span style="font-weight:400; color:rgba(255,255,255,0.4)">7 cột</span>
+                </div>
+                <div class="toggle-body open">
+                    <div class="database-container">
+                        <table>
+                            <thead><tr>
+                                <th>Nội dung <span class="type-hint">Title (Aa)</span></th>
+                                <th>Học Viên <span class="type-hint">⚡ Relation → HỌC VIÊN</span></th>
+                                <th>Khóa Học <span class="type-hint">⚡ Relation → ĐĂNG KÝ HỌC</span></th>
+                                <th>Phân loại <span class="type-hint">Select</span></th>
+                                <th>Người Thực Hiện <span class="type-hint">Person</span></th>
+                                <th>Hẹn Nhắc Lại <span class="type-hint">Date</span></th>
+                                <th>Đã Xong <span class="type-hint">Checkbox</span></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr>
+                                    <td>Gọi giục nộp bài luận</td>
+                                    <td><span class="relation">↗ Nguyễn Văn A</span></td>
+                                    <td><span class="relation">↗ NVA - Tư Duy K11</span></td>
+                                    <td><span class="tag blue">Hỗ trợ</span></td>
+                                    <td><span class="tag gray">@CSKH 1</span></td>
+                                    <td>17/03/2026</td>
+                                    <td><input type="checkbox" style="width:15px;height:15px;cursor:pointer"></td>
+                                </tr>
+                                <tr>
+                                    <td>Xin gia hạn 15 ngày (ốm)</td>
+                                    <td><span class="relation">↗ Nguyễn Văn A</span></td>
+                                    <td><span class="relation">↗ NVA - Tư Duy K11</span></td>
+                                    <td><span class="tag orange">Xin Gia Hạn</span></td>
+                                    <td><span class="tag gray">@CSKH 1</span></td>
+                                    <td></td>
+                                    <td><input type="checkbox" style="width:15px;height:15px;cursor:pointer"></td>
+                                </tr>
+                                <tr>
+                                    <td>Nhắc nợ trả góp Đợt 2</td>
+                                    <td><span class="relation">↗ Lê Văn C</span></td>
+                                    <td><span class="relation">↗ LVC - Tư Duy K12</span></td>
+                                    <td><span class="tag yellow">Đòi nợ</span></td>
+                                    <td><span class="tag gray">@CSKH 1</span></td>
+                                    <td>18/03/2026</td>
+                                    <td><input type="checkbox" style="width:15px;height:15px;cursor:pointer"></td>
+                                </tr>
+                                <tr>
+                                    <td>Giới thiệu khóa TA (đã TN 3 tháng)</td>
+                                    <td><span class="relation">↗ Phạm Thị E</span></td>
+                                    <td></td>
+                                    <td><span class="tag green">Upsell</span></td>
+                                    <td><span class="tag gray">@CSKH 1</span></td>
+                                    <td>20/03/2026</td>
+                                    <td><input type="checkbox" style="width:15px;height:15px;cursor:pointer"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ============================== -->
+    <!-- DASHBOARD: ADMIN               -->
+    <!-- ============================== -->
+    <div class="main-content active" id="dash-admin">
+        <div class="topbar"><span class="breadcrumb">Trung Tâm CRM / <span>Admin Dashboard</span></span></div>
+        <div class="page-body">
+            <span class="page-icon">👑</span>
+            <h1 class="page-title">Admin Dashboard</h1>
+            <div class="page-desc">Nơi tổng hợp phễu dữ liệu. Dùng để phân bổ Lead, duyệt gia hạn, theo dõi hiệu suất.<br>
+            <em>Tất cả bảng dưới đây là Linked View of Database — dữ liệu gốc nằm ở trang Master Data.</em></div>
+
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('admin-leads',this)">📥 Leads chờ Phân bổ</div>
+                <div class="tab" onclick="switchTab('admin-requests',this)">🔔 Yêu cầu chờ Duyệt</div>
+                <div class="tab" onclick="switchTab('admin-board',this)">📊 Board Phụ Trách</div>
+            </div>
+
+            <!-- Tab 1: Leads Table -->
+            <div class="view-content active" id="admin-leads">
+                <div class="linked-view-label"><span class="arrow">🔗</span> Linked view of <strong>ĐĂNG KÝ HỌC</strong></div>
+                <div class="filter-bar">
+                    <span>Filter: <span class="filter-tag">Người Phụ Trách = Empty</span></span>
+                </div>
+                <div class="database-container">
+                    <table>
+                        <thead><tr>
+                            <th>Người Phụ Trách</th><th>Học viên</th><th>SĐT</th><th>Đăng ký Khóa</th><th>Nguồn</th><th>Thanh toán</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr>
+                                <td style="color:rgba(255,255,255,0.25);cursor:pointer">+ Assign...</td>
+                                <td><span class="relation">↗ Trần Thị B</span></td>
+                                <td>0988 777 666</td>
+                                <td><span class="relation">↗ TA Giao Tiếp K2</span></td>
+                                <td>Form FB Tháng 3</td>
+                                <td><span class="tag green">Hoàn thành</span></td>
+                            </tr>
+                            <tr>
+                                <td style="color:rgba(255,255,255,0.25);cursor:pointer">+ Assign...</td>
+                                <td><span class="relation">↗ Lê Văn C</span></td>
+                                <td>0977 666 555</td>
+                                <td><span class="relation">↗ Tư Duy K12</span></td>
+                                <td>Zalo OA</td>
+                                <td><span class="tag yellow">Trả góp</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 2: Extension Requests -->
+            <div class="view-content" id="admin-requests">
+                <div class="linked-view-label"><span class="arrow">🔗</span> Linked view of <strong>NHẬT KÝ CHĂM SÓC</strong></div>
+                <div class="filter-bar">
+                    <span>Filter: <span class="filter-tag">Phân loại = "Xin Gia Hạn"</span> & <span class="filter-tag">Đã Xong = ☐</span></span>
+                </div>
+                <div class="database-container">
+                    <table>
+                        <thead><tr>
+                            <th>Nội dung</th><th>Nhân viên đệ trình</th><th>Học viên</th><th>Lý do</th><th>Thao tác</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="tag orange">Xin Gia Hạn</span> 15 ngày ốm</td>
+                                <td><span class="tag gray">@CSKH 1</span></td>
+                                <td><span class="relation">↗ Nguyễn Văn A</span> (Tư Duy K11)</td>
+                                <td>Khách nằm viện, gửi giấy viện phí</td>
+                                <td><button class="btn" onclick="alert('✅ Đã duyệt! Vào bảng Đăng Ký Học → Điền 15 vào cột Gia Hạn')">✅ Duyệt +15 Ngày</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 3: Board View by Person -->
+            <div class="view-content" id="admin-board">
+                <div class="linked-view-label"><span class="arrow">🔗</span> Linked view of <strong>ĐĂNG KÝ HỌC</strong> — Dạng <strong>Board</strong>, nhóm theo Người Phụ Trách</div>
+                <div class="board">
+                    <!-- Column 1 -->
+                    <div class="board-col">
+                        <div class="board-col-header"><span class="tag gray">@CSKH 1</span> <span class="count">3</span></div>
+                        <div class="board-card">
+                            <div class="board-card-title">NVA - Tư Duy K11</div>
+                            <div class="board-card-meta">
+                                <span><span class="tag blue" style="font-size:11px">Đang Học</span> <span class="tag green" style="font-size:11px">🟢 39 ngày</span></span>
+                                <span>💰 Hoàn thành</span>
+                            </div>
+                        </div>
+                        <div class="board-card">
+                            <div class="board-card-title">NVA - Tiếng Anh K2</div>
+                            <div class="board-card-meta">
+                                <span><span class="tag red" style="font-size:11px">Đã Khóa</span> <span class="tag red" style="font-size:11px">⚫ Khóa Thẻ</span></span>
+                                <span>💰 Hoàn thành</span>
+                            </div>
+                        </div>
+                        <div class="board-card">
+                            <div class="board-card-title">LVC - Tư Duy K12</div>
+                            <div class="board-card-meta">
+                                <span><span class="tag blue" style="font-size:11px">Đang Học</span> <span class="tag green" style="font-size:11px">🟢 89 ngày</span></span>
+                                <span>💰 <span class="tag yellow" style="font-size:11px">Trả góp</span></span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Column 2 -->
+                    <div class="board-col">
+                        <div class="board-col-header"><span class="tag gray">@CSKH 2</span> <span class="count">1</span></div>
+                        <div class="board-card">
+                            <div class="board-card-title">HMD - Tư Duy K10</div>
+                            <div class="board-card-meta">
+                                <span><span class="tag purple" style="font-size:11px">Bảo Lưu</span> <span class="tag purple" style="font-size:11px">⏸ Đóng Băng</span></span>
+                                <span>💰 Hoàn thành</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Column 3: Chưa phân bổ -->
+                    <div class="board-col">
+                        <div class="board-col-header" style="color:rgba(255,255,255,0.35)">Chưa phân bổ <span class="count">2</span></div>
+                        <div class="board-card" style="border-left: 3px solid #e9898e;">
+                            <div class="board-card-title">TTB - TA K2</div>
+                            <div class="board-card-meta">
+                                <span>Trần Thị B • Form FB</span>
+                                <span><span class="tag yellow" style="font-size:11px">Tiềm năng</span></span>
+                            </div>
+                        </div>
+                        <div class="board-card" style="border-left: 3px solid #e9898e;">
+                            <div class="board-card-title">LVC - Tư Duy K12</div>
+                            <div class="board-card-meta">
+                                <span>Lê Văn C • Zalo OA</span>
+                                <span><span class="tag yellow" style="font-size:11px">Trả góp</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ============================== -->
+    <!-- DASHBOARD: CSKH                -->
+    <!-- ============================== -->
+    <div class="main-content" id="dash-cskh">
+        <div class="topbar"><span class="breadcrumb">Trung Tâm CRM / <span>CSKH Workspace</span></span></div>
+        <div class="page-body">
+            <span class="page-icon">👩‍💻</span>
+            <h1 class="page-title">Không gian CSKH</h1>
+            <div class="page-desc">Chỉ hiển thị Khách hàng và Tasks <strong>của chính bạn</strong>. Tự động nhắc việc tới hạn mỗi ngày.</div>
+
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('cskh-tasks',this)">🚨 Việc Hôm Nay</div>
+                <div class="tab" onclick="switchTab('cskh-clients',this)">👥 Khách Của Tôi</div>
+                <div class="tab" onclick="switchTab('cskh-urgent',this)">⚠️ Sắp Hết Hạn / Upsell</div>
+            </div>
+
+            <!-- Tab 1: My Tasks Today -->
+            <div class="view-content active" id="cskh-tasks">
+                <div class="linked-view-label"><span class="arrow">🔗</span> Linked view of <strong>NHẬT KÝ CHĂM SÓC</strong></div>
+                <div class="filter-bar">
+                    <span>Filter: <span class="filter-tag">Người Thực Hiện = Me</span> & <span class="filter-tag">Hẹn Nhắc ≤ Today</span> & <span class="filter-tag">Đã Xong = ☐</span></span>
+                </div>
+                <div class="database-container">
+                    <table>
+                        <thead><tr><th>☐</th><th>Task</th><th>Học viên</th><th>Loại</th><th>Hạn</th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <td><input type="checkbox" style="width:15px;height:15px;cursor:pointer"></td>
+                                <td>Gọi giục nộp bài luận</td>
+                                <td><span class="relation">↗ Nguyễn Văn A</span></td>
+                                <td><span class="tag blue">Hỗ trợ</span></td>
+                                <td><span class="tag red">Today</span></td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox" style="width:15px;height:15px;cursor:pointer"></td>
+                                <td>Nhắc nợ trả góp Đợt 2 (1Tr)</td>
+                                <td><span class="relation">↗ Lê Văn C</span></td>
+                                <td><span class="tag yellow">Đòi nợ</span></td>
+                                <td><span class="tag red">Today</span></td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox" style="width:15px;height:15px;cursor:pointer"></td>
+                                <td>Giới thiệu khóa TA (đã TN Tư Duy 3T trước)</td>
+                                <td><span class="relation">↗ Phạm Thị E</span></td>
+                                <td><span class="tag green">Upsell</span></td>
+                                <td><span class="tag red">Today</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 2: My Clients -->
+            <div class="view-content" id="cskh-clients">
+                <div class="linked-view-label"><span class="arrow">🔗</span> Linked view of <strong>ĐĂNG KÝ HỌC</strong></div>
+                <div class="filter-bar">
+                    <span>Filter: <span class="filter-tag">Người Phụ Trách = Me</span></span>
+                </div>
+                <div class="database-container">
+                    <table>
+                        <thead><tr>
+                            <th>Mã Đăng Ký</th><th>Học Viên</th><th>Lớp</th><th>Trạng Thái</th><th>Phí</th><th>Cảnh Báo</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr>
+                                <td>NVA - Tư Duy K11</td>
+                                <td><span class="relation">↗ Nguyễn Văn A</span></td>
+                                <td><span class="relation">↗ Tư Duy K11</span></td>
+                                <td><span class="tag blue">Đang Học</span></td>
+                                <td><span class="tag green">Hoàn thành</span></td>
+                                <td><span class="tag green">🟢 39 ngày</span></td>
+                            </tr>
+                            <tr>
+                                <td>NVA - TA K2</td>
+                                <td><span class="relation">↗ Nguyễn Văn A</span></td>
+                                <td><span class="relation">↗ TA K2</span></td>
+                                <td><span class="tag red">Đã Khóa</span></td>
+                                <td><span class="tag green">Hoàn thành</span></td>
+                                <td><span class="tag red">⚫ Khóa Thẻ</span></td>
+                            </tr>
+                            <tr>
+                                <td>LVC - Tư Duy K12</td>
+                                <td><span class="relation">↗ Lê Văn C</span></td>
+                                <td><span class="relation">↗ Tư Duy K12</span></td>
+                                <td><span class="tag blue">Đang Học</span></td>
+                                <td><span class="tag yellow">Trả góp</span></td>
+                                <td><span class="tag green">🟢 89 ngày</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 3: Urgent / Expiring -->
+            <div class="view-content" id="cskh-urgent">
+                <div class="linked-view-label"><span class="arrow">🔗</span> Linked view of <strong>ĐĂNG KÝ HỌC</strong></div>
+                <div class="filter-bar">
+                    <span>Filter: <span class="filter-tag">Cảnh Báo Hạn chứa "Sắp Hết Hạn"</span> & <span class="filter-tag">Người Phụ Trách = Me</span></span>
+                </div>
+                <div class="database-container">
+                    <table>
+                        <thead><tr><th>Mã Đăng Ký</th><th>Học viên</th><th>Tình trạng</th><th>Hành Động</th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="relation">↗ NVA - Tư Duy K11</span></td>
+                                <td><span class="relation">↗ Nguyễn Văn A</span></td>
+                                <td><span class="tag red">🔴 Sắp Hết Hạn (Còn 2 Ngày)</span></td>
+                                <td><button class="btn">Nhắn tin báo Khóa Web</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ============================== -->
+    <!-- DASHBOARD: KẾ TOÁN             -->
+    <!-- ============================== -->
+    <div class="main-content" id="dash-accountant">
+        <div class="topbar"><span class="breadcrumb">Trung Tâm CRM / <span>Kế Toán Dashboard</span></span></div>
+        <div class="page-body">
+            <span class="page-icon">💰</span>
+            <h1 class="page-title">Kế Toán — Công Nợ & Trả Góp</h1>
+            <div class="page-desc">Khu vực dành cho đối chiếu thu hồi công nợ Học phí, quản lý Trả góp.</div>
+
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('acct-installment',this)">🔴 Đang Trả Góp</div>
+                <div class="tab" onclick="switchTab('acct-transfer',this)">🟣 Bảo Lưu / Đổi Khóa</div>
+            </div>
+
+            <!-- Tab 1: Installment -->
+            <div class="view-content active" id="acct-installment">
+                <div class="linked-view-label"><span class="arrow">🔗</span> Linked view of <strong>ĐĂNG KÝ HỌC</strong></div>
+                <div class="filter-bar">
+                    <span>Filter: <span class="filter-tag">Tình trạng Phí = "Trả góp"</span></span>
+                </div>
+                <div class="database-container">
+                    <table>
+                        <thead><tr>
+                            <th>Mã Đăng Ký</th><th>Học Viên</th><th>Lớp Học</th><th>Người Phụ Trách</th><th>Tình trạng Phí</th><th>Ghi chú</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr>
+                                <td>LVC - Tư Duy K12</td>
+                                <td><span class="relation">↗ Lê Văn C</span></td>
+                                <td><span class="relation">↗ Tư Duy K12</span></td>
+                                <td><span class="tag gray">@Chị Thảo</span></td>
+                                <td><span class="tag yellow">Trả góp</span></td>
+                                <td>Còn nợ đợt 2: 1,000,000₫</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 2: Transfer/Pause -->
+            <div class="view-content" id="acct-transfer">
+                <div class="linked-view-label"><span class="arrow">🔗</span> Linked view of <strong>ĐĂNG KÝ HỌC</strong></div>
+                <div class="filter-bar">
+                    <span>Filter: <span class="filter-tag">Trạng Thái Học = "Bảo lưu" hoặc "Đổi khóa"</span></span>
+                </div>
+                <div class="database-container">
+                    <table>
+                        <thead><tr>
+                            <th>Mã Đăng Ký</th><th>Học Viên</th><th>Lớp Cũ</th><th>Trạng Thái</th><th>Phí đóng thêm</th><th>Ghi chú</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr>
+                                <td>HMD - Tư Duy K10</td>
+                                <td><span class="relation">↗ Hoàng Minh D</span></td>
+                                <td><span class="relation">↗ Tư Duy K10</span></td>
+                                <td><span class="tag purple">Bảo Lưu</span></td>
+                                <td>0₫</td>
+                                <td>Bận công việc. Chờ mở K12 để chuyển sang.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SCRIPT -->
+    <script>
+        function switchPage(pageId) {
+            document.querySelectorAll('.main-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function switchTab(tabContentId, tabEl) {
+            const tabsContainer = tabEl.parentElement;
+            const contentArea = tabsContainer.parentElement;
+            tabsContainer.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+            tabEl.classList.add('active');
+            contentArea.querySelectorAll('.view-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabContentId).classList.add('active');
+        }
+
+        function toggleSection(header) {
+            const arrow = header.querySelector('.toggle-arrow');
+            const body = header.nextElementSibling;
+            arrow.classList.toggle('open');
+            body.classList.toggle('open');
+        }
+    </script>
+</body>
+</html>
